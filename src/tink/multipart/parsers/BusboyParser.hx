@@ -5,7 +5,6 @@ import tink.multipart.Parsed;
 import tink.streams.RealStream;
 import tink.streams.Stream;
 import tink.http.StructuredBody;
-import tink.state.State;
 
 using tink.io.Sink;
 using tink.io.Source;
@@ -22,26 +21,36 @@ class BusboyParser implements Parser {
 	public function parse(source:IdealSource):RealStream<Parsed> {
 		var trigger = Signal.trigger();
 		var result = new SignalStream(trigger);
-		var filesInProgress = new State(0);
+		var pendingFiles = 0;
+		var finished = false;
+		
+		function tryEnd() {
+			if (finished && pendingFiles == 0)
+				trigger.trigger(End);
+		}
+		
 		try {
 			var busboy = new Busboy({headers: {'content-type': contentType}}); // busboy is only interested in the content-type header
 			busboy.on('file', function(fieldname, file, filename, encoding, mimetype) {
-				filesInProgress.set(filesInProgress.value + 1);
+				pendingFiles++;
 				Source.ofNodeStream('File part: $filename', file).all() // HACK: needa comsume the file otherwise busboy wont fire the 'finish' event
 					.handle(function(o) switch o {
 						case Success(bytes):
 							trigger.trigger(Data(new Named(fieldname, File(UploadedFile.ofBlob(filename, mimetype, bytes)))));
-							filesInProgress.set(filesInProgress.value - 1);
+							pendingFiles--;
+							tryEnd();
 						case Failure(e):
 							trigger.trigger(Fail(e));
+							pendingFiles--;
+							tryEnd();
 					});
 			});
 			busboy.on('field', function(fieldname, val, fieldnameTruncated, valTruncated, encoding, mimetype) {
 				trigger.trigger(Data(new Named(fieldname, Value(val))));
 			});
 			busboy.on('finish', function() {
-				filesInProgress.observe().nextTime(function(v) return v == 0)
-					.handle(trigger.trigger.bind(End));
+				finished = true;
+				tryEnd();
 			});
 			busboy.on('error', function(e:js.lib.Error) trigger.trigger(Fail(Error.withData(e.message, e))));
 			
