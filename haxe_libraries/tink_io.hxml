@@ -1,5 +1,5 @@
-# @install: lix --silent download "gh://github.com/haxetink/tink_io#0833b4b517d8aad9c136005771c75c599dfc78b5" into tink_io/0.9.0/github/0833b4b517d8aad9c136005771c75c599dfc78b5
+# @install: lix --silent download "gh://github.com/haxetink/tink_io#81e577ce43a067aaab7e678a177b06a36c9f285e" into tink_io/0.9.0/github/81e577ce43a067aaab7e678a177b06a36c9f285e
 -lib tink_chunk
 -lib tink_streams
--cp ${HAXE_LIBCACHE}/tink_io/0.9.0/github/0833b4b517d8aad9c136005771c75c599dfc78b5/src
+-cp ${HAXE_LIBCACHE}/tink_io/0.9.0/github/81e577ce43a067aaab7e678a177b06a36c9f285e/src
 -D tink_io=0.9.0
